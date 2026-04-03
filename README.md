@@ -44,30 +44,14 @@ The project uses a **Microservices Architecture** to ensure high performance and
     pip install -r requirements.txt
     ```
 
-### Network Configuration for Phone Access
-For students to access the system from their phones:
+### ⚡ Universal Configuration (NO Manual Setup!)
+The system now **auto-detects your local IP** and **works on any device** without manual configuration!
 
-1. **Find your PC's local IP address**:
-   ```bash
-   # Windows
-   ipconfig | findstr "IPv4"
-   
-   # Mac/Linux
-   ifconfig | grep "inet " | grep -v 127.0.0.1
-   ```
-   Copy the IP address (e.g., `192.168.1.15`).
-
-2. **Create environment file**:
-   ```bash
-   cp .env.example .env
-   ```
-   Edit `.env` and replace the IP addresses with your actual local IP:
-   ```bash
-   PROF_SERVER=http://192.168.1.15:8000
-   STUDENT_URL=http://192.168.1.15:8002
-   ```
-
-3. **Ensure phone and PC are on same WiFi network**.
+- ✅ Access from **localhost** on your PC
+- ✅ Access from **same WiFi network** on phone (auto-detects IP)
+- ✅ Works on **Windows, Mac, Linux**
+- ✅ **No environment variables** needed
+- ✅ **Just plug and play!**
 
 ---
 

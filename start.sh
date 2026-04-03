@@ -2,21 +2,10 @@
 
 # IR-S Attendance System Startup Script
 # This script starts all three services for local development
+# NO MANUAL SETUP REQUIRED - Auto-detects your local IP!
 
 echo "🚀 Starting IR-S Attendance System..."
 echo ""
-
-# Check if .env exists
-if [ ! -f .env ]; then
-    echo "❌ Error: .env file not found!"
-    echo "Please run: cp .env.example .env"
-    echo "Then edit .env with your local IP address"
-    exit 1
-fi
-
-# Load environment variables
-source .env
-echo "✅ Loaded configuration from .env"
 
 # Activate virtual environment
 if [ -d "venv" ]; then
@@ -57,12 +46,9 @@ start_service "Professor Dashboard" "python 1_prof_dash.py"
 
 echo "🎉 All services started!"
 echo ""
-echo "📱 Phone Access:"
-echo "   Student App: $STUDENT_URL"
-echo ""
-echo "💻 Professor Dashboard:"
-echo "   Local: http://localhost:8000"
-echo "   Network: $PROF_SERVER"
+echo "📱 Access from any device:"
+echo "   - Local PC: http://localhost:8000"
+echo "   - Same Network: Will auto-detect your IP"
 echo ""
 echo "Press Ctrl+C to stop all services"
 

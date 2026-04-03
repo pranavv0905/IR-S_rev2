@@ -16,9 +16,16 @@ BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 STUDENT_DB = os.path.join(BASE_DIR, "student_db")
 PROF_DB = os.path.join(BASE_DIR, "prof_db")
 STATIC_DIR = os.path.join(BASE_DIR, "static")
-DATABASE_URL = f"sqlite:///./main_app.db"  # Updated for Windows safety
+DATABASE_URL = f"sqlite:///./main_app.db"
 GPU_URL = "http://127.0.0.1:8001"
-STUDENT_URL = os.getenv("STUDENT_URL", "http://localhost:8002")
+
+# Get student URL - auto-detect from request or use localhost
+def get_student_url(request: Request = None):
+    """Generate student URL based on the current host"""
+    if request:
+        # Use the same host the professor dashboard is accessed from
+        return f"http://{request.client.host}:8002" if request.client.host != "127.0.0.1" else "http://localhost:8002"
+    return "http://localhost:8002"
 
 engine = create_engine(DATABASE_URL)
 templates = Jinja2Templates(directory = "templates")
@@ -142,10 +149,11 @@ def dashboard(request: Request, class_id: int = None, prof: Professor = Depends(
                 {"roll": s.roll_number, "name": s.name, "status": status, "method": method, "alert": alert})
     
     # Renders the ATTENDANCE specific template
+    student_url = f"http://{request.host.split(':')[0]}:8002" if request.host else "http://localhost:8002"
     return templates.TemplateResponse(request, name="attendance.html", context={
         "prof": prof, "classes": classes,
         "selected_class": selected_class, "attendance": attendance_data,
-        "today": today, "student_url": STUDENT_URL
+        "today": today, "student_url": student_url
     })
 
 

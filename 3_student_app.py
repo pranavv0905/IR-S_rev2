@@ -3,10 +3,25 @@ from fastapi import FastAPI, Request, UploadFile, File, Form
 from fastapi.templating import Jinja2Templates
 import requests
 import os
+import socket
 
 app = FastAPI()
 templates = Jinja2Templates(directory="templates")
-PROF_SERVER = os.getenv("PROF_SERVER", "http://127.0.0.1:8000")
+
+# Auto-detect local IP or use localhost
+def get_local_ip():
+    """Get the local IP address of the machine"""
+    try:
+        s = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
+        s.connect(("8.8.8.8", 80))
+        ip = s.getsockname()[0]
+        s.close()
+        return ip
+    except:
+        return "localhost"
+
+LOCAL_IP = get_local_ip()
+PROF_SERVER = f"http://{LOCAL_IP}:8000"
 
 @app.get("/")
 def login(request: Request, cid: str = ""):
