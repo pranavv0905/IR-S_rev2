@@ -1,0 +1,417 @@
+{% extends "base.html" %}
+
+{% block page_title %}{{ cls.name }} Session{% endblock %}
+
+{% block topbar_actions %}
+<a href="/calendar?class_id={{ cls.id }}" class="btn btn-ghost btn-sm">← Calendar</a>
+<a href="/download-csv/{{ cls.id }}?date_str={{ target_date }}" class="btn btn-gold btn-sm">
+    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="margin-right: 6px;"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="7 10 12 15 17 10"></polyline><line x1="12" y1="15" x2="12" y2="3"></line></svg> 
+    Download CSV
+</a>
+{% endblock %}
+
+{% block head %}
+<style>
+    .session-stats-grid {
+        display: grid;
+        grid-template-columns: repeat(4, 1fr);
+        gap: 16px;
+        margin-bottom: 24px;
+    }
+
+    .stat-pill {
+        background-color: var(--bg-card);
+        border: 1px solid var(--border-light);
+        padding: 16px;
+        display: flex;
+        font-family: var(--font-sans);
+        align-items: center;
+        justify-content: space-between;
+    }
+
+    .stat-pill-label {
+        font-size: 0.8rem;
+        color: var(--text-muted);
+        text-transform: uppercase;
+        font-weight: 500;
+    }
+
+    .stat-pill-val {
+        font-size: 1.5rem;
+        font-family: var(--font-mono);
+        font-weight: 500;
+        color: var(--text-main);
+    }
+
+    .live-tools-container {
+        display: grid;
+        grid-template-columns: 300px 1fr;
+        gap: 24px;
+        margin-bottom: 32px;
+    }
+
+    .qr-panel {
+        background-color: var(--bg-card);
+        border: 1px solid var(--border-light);
+        padding: 24px;
+        text-align: center;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 16px;
+    }
+
+    .qr-image {
+        width: 200px;
+        height: 200px;
+        border: 2px solid #fff;
+        cursor: pointer;
+        transition: transform 0.2s, box-shadow 0.2s;
+        background-color: #fff;
+    }
+
+    .qr-image:hover {
+        transform: scale(1.02);
+        box-shadow: 0 0 20px rgba(255,255,255,0.1);
+    }
+
+    /* QR code Modal */
+    #qr-modal {
+        display: none;
+        position: fixed;
+        top: 0;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        background-color: rgba(9, 9, 11, 0.95);
+        z-index: 1000;
+        align-items: center;
+        justify-content: center;
+        cursor: pointer;
+    }
+
+    #qr-modal.open {
+        display: flex;
+    }
+
+    #qr-modal img {
+        width: 600px;
+        height: 600px;
+        border: 4px solid #fff;
+    }
+
+    .upload-panel {
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        align-items: flex-start;
+    }
+
+    .filter-btn-group {
+        display: flex;
+        gap: 8px;
+        margin-bottom: 16px;
+    }
+
+    .table-container {
+        border-radius: 0;
+        overflow: hidden;
+        border: 1px solid var(--border-light);
+        background-color: var(--bg-card);
+    }
+
+    .student-row {
+        border-left: 2px solid transparent;
+        transition: background-color 0.2s;
+    }
+
+    .student-row[data-status="Present"] {
+        border-left-color: var(--status-green);
+    }
+
+    .student-row[data-status="Absent"] {
+        border-left-color: var(--status-red);
+    }
+
+    .toggle-btn {
+        background-color: transparent;
+        border: 1px solid var(--border-light);
+        color: var(--text-main);
+        padding: 4px 12px;
+        font-size: 0.8rem;
+        cursor: pointer;
+        transition: all 0.2s;
+        font-family: var(--font-sans);
+    }
+
+    .toggle-btn:hover {
+        background-color: var(--bg-hover);
+        border-color: var(--border-focus);
+    }
+
+    /* Small progress bar inside pill */
+    .mini-progress-bg {
+        height: 4px;
+        background-color: rgba(255,255,255,0.05);
+        width: 100%;
+        margin-top: 8px;
+        overflow: hidden;
+    }
+
+    .mini-progress-fill {
+        height: 100%;
+        background-color: var(--accent-blue);
+        transition: width 0.3s;
+    }
+
+    @media (max-width: 900px) {
+        .live-tools-container {
+            grid-template-columns: 1fr;
+        }
+
+        .session-stats-grid {
+            grid-template-columns: repeat(2, 1fr);
+        }
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div style="display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 24px;">
+    <h2>
+        {{ cls.batch }}
+        {% if is_today %}<span class="badge badge-gold" style="margin-left: 12px;"><svg width="10" height="10" viewBox="0 0 24 24" fill="currentColor" stroke="none" style="margin-right: 4px; color: #ef4444;"><circle cx="12" cy="12" r="10"></circle></svg>LIVE</span>
+        {% else %}<span class="badge badge-blue mono" style="margin-left: 12px;">{{ target_date }}</span>
+        {% endif %}
+    </h2>
+</div>
+
+<div class="session-stats-grid">
+    <div class="stat-pill">
+        <div>
+            <div class="stat-pill-label">Total</div>
+            <div class="stat-pill-val">{{ total_count }}</div>
+        </div>
+    </div>
+    <div class="stat-pill">
+        <div>
+            <div class="stat-pill-label">Present</div>
+            <div class="stat-pill-val" style="color: var(--status-green);" id="lbl-present">{{ present_count }}</div>
+        </div>
+    </div>
+    <div class="stat-pill">
+        <div>
+            <div class="stat-pill-label">Absent</div>
+            <div class="stat-pill-val" style="color: var(--status-red);" id="lbl-absent">{{ total_count - present_count
+                }}</div>
+        </div>
+    </div>
+    <div class="stat-pill" style="flex-direction: column; align-items: stretch; justify-content: flex-end;">
+        <div style="display: flex; justify-content: space-between;">
+            <div class="stat-pill-label">Attendance %</div>
+            <div class="stat-pill-val" style="font-size: 1.1rem;" id="lbl-pct">
+                {% if total_count > 0 %}{{ (present_count / total_count * 100)|round|int }}{% else %}0{% endif %}%
+            </div>
+        </div>
+        <div class="mini-progress-bg">
+            {% set pct = 0 %}
+            {% if total_count > 0 %}{% set pct = (present_count / total_count * 100) %}{% endif %}
+            <div class="mini-progress-fill" id="lbl-bar" style="width: {{ pct }}%;"></div>
+        </div>
+    </div>
+</div>
+
+{% if is_today %}
+<div class="card live-tools-container">
+    <div class="qr-panel">
+        <h3 style="font-size: 1.1rem;">Student Join QR</h3>
+        <p style="font-size: 0.85rem; color: var(--text-muted); margin-bottom: 8px;">Scan to open selfie upload</p>
+        <img class="qr-image"
+            src="https://api.qrserver.com/v1/create-qr-code/?data={{ student_url }}/attend/{{ cls.id }}&size=200x200"
+            alt="QR Code" onclick="document.getElementById('qr-modal').classList.add('open')">
+    </div>
+
+    <div class="upload-panel">
+        <h3 style="font-size: 1.1rem; margin-bottom: 8px;">Group Photo Scanner</h3>
+        <p style="font-size: 0.9rem; color: var(--text-muted); margin-bottom: 24px; max-width: 500px;">
+            Upload a group photo of the classroom. The AI will cross-reference the photo against student face profiles
+            and mark matches as present.
+        </p>
+        <form action="/process-class-photo" method="POST" enctype="multipart/form-data"
+            style="display: flex; gap: 12px; align-items: center; flex-wrap: wrap;">
+            <input type="hidden" name="class_id" value="{{ cls.id }}">
+            <input type="file" name="file" accept=".jpg,.jpeg,.png" required class="form-input"
+                style="flex-grow: 1; max-width: 300px;">
+            <button type="submit" class="btn btn-primary"
+                onclick="this.innerHTML='Processing...'; this.style.opacity='0.8';">Process Photo</button>
+        </form>
+    </div>
+</div>
+
+<!-- Fullscreen QR Modal -->
+<div id="qr-modal" onclick="this.classList.remove('open')">
+    <img src="https://api.qrserver.com/v1/create-qr-code/?data={{ student_url }}/attend/{{ cls.id }}&size=600x600"
+        alt="Large QR Code" onclick="event.stopPropagation()">
+</div>
+{% endif %}
+
+<div class="filter-btn-group">
+    <button class="btn btn-ghost btn-sm" onclick="filterTable('All')" id="btn-filter-all"
+        style="border-color: var(--accent-blue);">All Students</button>
+    <button class="btn btn-ghost btn-sm" onclick="filterTable('Present')" id="btn-filter-present">Present</button>
+    <button class="btn btn-ghost btn-sm" onclick="filterTable('Absent')" id="btn-filter-absent">Absent</button>
+</div>
+
+<div class="table-container">
+    <table id="attendance-table">
+        <thead style="background-color: rgba(0,0,0,0.2);">
+            <tr>
+                <th>Roll No.</th>
+                <th>Name</th>
+                <th>Status</th>
+                <th>Method</th>
+                {% if is_today %}<th>Action</th>{% endif %}
+                <th>Flags</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for s in attendance %}
+            <tr class="student-row" id="row-{{ s.roll }}" data-status="{{ s.status }}">
+                <td class="mono">{{ s.roll }}</td>
+                <td style="font-weight: 500;">{{ s.name }}</td>
+                <td>
+                    {% if s.status == 'Present' %}
+                    <span class="badge badge-green" id="status-badge-{{ s.roll }}">Present</span>
+                    {% else %}
+                    <span class="badge badge-red" id="status-badge-{{ s.roll }}">Absent</span>
+                    {% endif %}
+                </td>
+                <td><span class="badge"
+                        style="background-color: var(--bg-hover); color: var(--text-muted); font-family: var(--font-mono);"
+                        id="method-badge-{{ s.roll }}">{{ s.method }}</span></td>
+
+                {% if is_today %}
+                <td>
+                    <button class="toggle-btn" onclick="toggleStatus('{{ s.roll }}')">Toggle</button>
+                </td>
+                {% endif %}
+
+                <td style="color: var(--status-red); font-size: 0.85rem;" id="alert-{{ s.roll }}">{{ s.alert }}</td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>
+
+{% endblock %}
+
+{% block scripts %}
+<script>
+    let currentFilter = 'All';
+
+    function filterTable(status) {
+        currentFilter = status;
+
+        // Update active button styling
+        ['all', 'present', 'absent'].forEach(id => {
+            const btn = document.getElementById('btn-filter-' + id);
+            if (btn) btn.style.borderColor = 'var(--border-light)';
+        });
+        document.getElementById('btn-filter-' + status.toLowerCase()).style.borderColor = 'var(--accent-blue)';
+
+        // Filter rows
+        const rows = document.querySelectorAll('.student-row');
+        rows.forEach(row => {
+            if (status === 'All' || row.dataset.status === status) {
+                row.style.display = '';
+            } else {
+                row.style.display = 'none';
+            }
+        });
+    }
+
+    {% if is_today %}
+    async function toggleStatus(roll) {
+        const formData = new FormData();
+        formData.append('class_id', '{{ cls.id }}');
+        formData.append('roll', roll);
+
+        try {
+            const res = await fetch('/toggle-attendance', {
+                method: 'POST',
+                body: formData
+            });
+            const data = await res.json();
+            if (data.status) {
+                updateRow(roll, data.status, "Manual", "");
+                updateStatsArray();
+            }
+        } catch (e) {
+            console.error(e);
+        }
+    }
+
+    function updateRow(roll, status, method, alertText) {
+        const row = document.getElementById('row-' + roll);
+        if (!row) return;
+
+        // Status Badge
+        const statusBadge = document.getElementById('status-badge-' + roll);
+        if (statusBadge) {
+            statusBadge.textContent = status;
+            statusBadge.className = status === 'Present' ? 'badge badge-green' : 'badge badge-red';
+        }
+
+        // Method Badge
+        const methodBadge = document.getElementById('method-badge-' + roll);
+        if (methodBadge) methodBadge.textContent = method;
+
+        // Alert
+        const alertSpan = document.getElementById('alert-' + roll);
+        if (alertSpan) alertSpan.textContent = alertText || '';
+
+        // Row Attribute for side color and filtering
+        row.dataset.status = status;
+
+        // Re-apply filter just for this row
+        if (currentFilter !== 'All' && currentFilter !== status) {
+            row.style.display = 'none';
+        } else {
+            row.style.display = '';
+        }
+    }
+
+    function updateStatsArray() {
+        // Read directly from DOM status dataset
+        const rows = document.querySelectorAll('.student-row');
+        let p = 0;
+        let total = rows.length;
+        rows.forEach(r => { if (r.dataset.status === 'Present') p++; });
+
+        document.getElementById('lbl-present').textContent = p;
+        document.getElementById('lbl-absent').textContent = total - p;
+
+        let pct = total > 0 ? Math.round(p / total * 100) : 0;
+        document.getElementById('lbl-pct').textContent = pct + '%';
+        document.getElementById('lbl-bar').style.width = pct + '%';
+    }
+
+    // Auto-fetch loop
+    setInterval(async () => {
+        try {
+            const dateStr = "{{ target_date }}";
+            const res = await fetch(`/api/live-attendance/{{ cls.id }}?date_str=${dateStr}`);
+            const data = await res.json();
+
+            data.forEach(item => {
+                updateRow(item.roll, item.status, item.method, item.alert);
+            });
+
+            updateStatsArray();
+        } catch (e) {
+            console.error("Live fetch failed", e);
+        }
+    }, 4000);
+    {% endif %}
+</script>
+{% endblock %}

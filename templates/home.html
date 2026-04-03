@@ -1,0 +1,143 @@
+{% extends "base.html" %}
+
+{% block page_title %}Overview{% endblock %}
+
+{% block topbar_actions %}
+<a href="/calendar" class="btn btn-ghost btn-sm">View Calendar</a>
+<a href="/manage" class="btn btn-primary btn-sm">Manage Classes</a>
+{% endblock %}
+
+{% block head %}
+<style>
+    .stat-card {
+        padding: 32px 24px;
+        position: relative;
+        overflow: hidden;
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        align-items: flex-start;
+        border: 1px solid var(--border-light);
+    }
+    
+    .stat-card.blue { background: radial-gradient(circle at top left, rgba(59,130,246,0.05), transparent 70%); border-left: 2px solid var(--accent-blue); }
+    .stat-card.gold { background: radial-gradient(circle at top left, rgba(245,158,11,0.05), transparent 70%); border-left: 2px solid var(--accent-gold); }
+    .stat-card.green { background: radial-gradient(circle at top left, rgba(16,185,129,0.05), transparent 70%); border-left: 2px solid var(--status-green); }
+    
+    .session-card {
+        text-decoration: none;
+        color: inherit;
+        display: block;
+        transition: transform 0.2s, box-shadow 0.2s, border-color 0.2s;
+        border: 1px solid var(--border-light);
+        background-color: var(--bg-card);
+    }
+    .session-card:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 0 15px rgba(255,255,255,0.02);
+        border-color: var(--border-focus);
+    }
+    
+    .session-card-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: flex-start;
+        margin-bottom: 16px;
+    }
+    
+    .session-class-name { font-weight: 500; font-size: 1.05rem; color: var(--text-main); }
+    .session-batch { font-size: 0.8rem; color: var(--text-muted); font-family: var(--font-mono); text-transform: uppercase; margin-top: 2px;}
+    
+    .progress-bar-container {
+        height: 4px;
+        background-color: rgba(255,255,255,0.05);
+        border-radius: 0;
+        overflow: hidden;
+        margin: 16px 0 12px;
+    }
+    
+    .progress-bar {
+        height: 100%;
+        border-radius: 0;
+    }
+    
+    .session-stats {
+        display: flex;
+        justify-content: space-between;
+        font-size: 0.85rem;
+    }
+    
+    .section-title {
+        margin: 40px 0 20px;
+        font-size: 1.1rem;
+        font-weight: 400;
+        color: var(--text-main);
+        display: flex;
+        align-items: center;
+        gap: 12px;
+    }
+    .section-title::after {
+        content: '';
+        flex: 1;
+        height: 1px;
+        background-color: var(--border-light);
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="grid grid-3">
+    <div class="card stat-card blue">
+        <div class="stat-val">{{ total_classes }}</div>
+        <div class="stat-label">Total Classes</div>
+    </div>
+    
+    <div class="card stat-card gold">
+        <div class="stat-val">{{ total_students }}</div>
+        <div class="stat-label">Total Students</div>
+    </div>
+    
+    <div class="card stat-card green">
+        <div class="stat-val">{{ present_today }}</div>
+        <div class="stat-label">Present Today</div>
+    </div>
+</div>
+
+<h3 class="section-title">Recent Activity</h3>
+
+{% if recent_sessions %}
+<div class="grid grid-3">
+    {% for session in recent_sessions %}
+    <a href="/attendance-session?class_id={{ session.class_id }}&date_str={{ session.date }}" class="card session-card">
+        <div class="session-card-header">
+            <div>
+                <div class="session-class-name">{{ session.class_name }}</div>
+                <div class="session-batch">{{ session.batch }}</div>
+            </div>
+            <div class="badge badge-blue mono">{{ session.date }}</div>
+        </div>
+        
+        <div class="progress-bar-container">
+            {% set color = 'var(--status-green)' %}
+            {% if session.pct < 50 %} {% set color = 'var(--status-red)' %}
+            {% elif session.pct < 80 %} {% set color = 'var(--accent-gold)' %}
+            {% endif %}
+            <div class="progress-bar" style="width: {{ session.pct }}%; background-color: {{ color }};"></div>
+        </div>
+        
+        <div class="session-stats">
+            <span class="text-muted"><span class="mono">{{ session.present }}/{{ session.total }}</span> Present</span>
+            <span class="mono" style="color: {{ color }}; font-weight: 600;">{{ session.pct }}%</span>
+        </div>
+    </a>
+    {% endfor %}
+</div>
+{% else %}
+<div class="card" style="text-align: center; padding: 48px; color: var(--text-muted);">
+    No recent attendance sessions found. Start by adding a class and students.
+    <br><br>
+    <a href="/manage" class="btn btn-primary">Go to Manage Classes</a>
+</div>
+{% endif %}
+
+{% endblock %}

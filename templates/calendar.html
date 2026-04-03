@@ -1,0 +1,257 @@
+{% extends "base.html" %}
+
+{% block page_title %}Calendar{% endblock %}
+
+{% block topbar_actions %}
+<form method="GET" action="/calendar" id="classSelectForm" style="display:inline-block; margin-right: 12px;">
+    {% if year %}<input type="hidden" name="year" value="{{ year }}">{% endif %}
+    {% if month %}<input type="hidden" name="month" value="{{ month }}">{% endif %}
+    <select name="class_id" class="form-select" onchange="document.getElementById('classSelectForm').submit();" style="min-width: 200px;">
+        {% if not classes %}<option value="">No Classes</option>{% endif %}
+        {% for cls in classes %}
+        <option value="{{ cls.id }}" {% if selected_class and cls.id == selected_class.id %}selected{% endif %}>
+            {{ cls.name }} ({{ cls.batch }})
+        </option>
+        {% endfor %}
+    </select>
+</form>
+
+{% if selected_class %}
+<a href="/attendance-session?class_id={{ selected_class.id }}" class="btn btn-primary btn-sm">Start Today's Session</a>
+{% endif %}
+{% endblock %}
+
+{% block head %}
+<style>
+    .calendar-container {
+        background-color: var(--bg-card);
+        border: 1px solid var(--border-light);
+        padding: 32px;
+    }
+    
+    .calendar-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-bottom: 32px;
+    }
+    
+    .calendar-title {
+        font-family: var(--font-sans);
+        font-size: 1.5rem;
+        font-weight: 500;
+        color: var(--text-main);
+        letter-spacing: 0.5px;
+    }
+    
+    .calendar-nav-btn {
+        background: transparent;
+        border: 1px solid var(--border-light);
+        color: var(--text-main);
+        width: 32px;
+        height: 32px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        cursor: pointer;
+        transition: all 0.2s;
+        text-decoration: none;
+    }
+    
+    .calendar-nav-btn:hover {
+        background-color: var(--bg-hover);
+        border-color: var(--text-muted);
+    }
+    
+    .calendar-grid {
+        display: grid;
+        grid-template-columns: repeat(7, 1fr);
+        gap: 1px;
+        background-color: var(--border-light);
+        border: 1px solid var(--border-light);
+    }
+    
+    .weekday-header {
+        text-align: center;
+        font-family: var(--font-mono);
+        font-size: 0.75rem;
+        color: var(--text-muted);
+        text-transform: uppercase;
+        padding: 12px;
+        font-weight: 500;
+        background-color: var(--bg-card);
+    }
+    
+    .day-box {
+        aspect-ratio: 1;
+        background-color: var(--bg-card);
+        padding: 12px;
+        position: relative;
+        display: flex;
+        flex-direction: column;
+        transition: all 0.2s;
+        text-decoration: none;
+        color: var(--text-main);
+        border: 1px solid transparent;
+    }
+    
+    .day-box:hover:not(.empty):not(.future) {
+        border-color: var(--accent-blue);
+        z-index: 10;
+        box-shadow: inset 0 0 15px rgba(59, 130, 246, 0.1);
+    }
+    
+    .day-number {
+        font-family: var(--font-mono);
+        font-size: 0.95rem;
+        font-weight: 500;
+        color: var(--text-muted);
+    }
+    
+    .day-box:not(.empty):not(.future) .day-number {
+        color: var(--text-main);
+    }
+
+    .day-box.empty {
+        background: transparent;
+    }
+    
+    .day-box.future {
+        background-color: rgba(255, 255, 255, 0.02);
+        color: var(--text-muted);
+        pointer-events: none;
+    }
+    
+    .day-box.has-data {
+        background-image: radial-gradient(circle at bottom right, rgba(16, 185, 129, 0.1), transparent 50%);
+    }
+    
+    .day-box.today {
+        border-color: var(--accent-gold);
+        z-index: 5;
+    }
+    
+    .indicator-dot {
+        width: 6px;
+        height: 6px;
+        border-radius: 0;
+        background-color: var(--status-green);
+        position: absolute;
+        bottom: 12px;
+        right: 12px;
+        box-shadow: 0 0 5px var(--status-green);
+    }
+    
+    .today-label {
+        font-size: 0.65rem;
+        color: var(--accent-gold);
+        text-transform: uppercase;
+        font-weight: 600;
+        position: absolute;
+        top: 12px;
+        right: 12px;
+    }
+    
+    .legend {
+        display: flex;
+        justify-content: center;
+        gap: 32px;
+        margin-top: 32px;
+        padding-top: 24px;
+        border-top: 1px solid var(--border-light);
+    }
+    
+    .legend-item {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        font-size: 0.8rem;
+        color: var(--text-muted);
+        text-transform: uppercase;
+        font-family: var(--font-mono);
+    }
+    
+    .legend-color {
+        width: 10px;
+        height: 10px;
+        border-radius: 0;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+{% if selected_class %}
+<div class="calendar-container">
+    <div class="calendar-header">
+        <a href="/calendar?class_id={{ selected_class.id }}&year={{ prev_y }}&month={{ prev_m }}" class="calendar-nav-btn">←</a>
+        <h2 class="calendar-title">{{ month_name }} {{ year }}</h2>
+        <a href="/calendar?class_id={{ selected_class.id }}&year={{ next_y }}&month={{ next_m }}" class="calendar-nav-btn">→</a>
+    </div>
+    
+    <div class="calendar-grid">
+        <div class="weekday-header">Mon</div>
+        <div class="weekday-header">Tue</div>
+        <div class="weekday-header">Wed</div>
+        <div class="weekday-header">Thu</div>
+        <div class="weekday-header">Fri</div>
+        <div class="weekday-header">Sat</div>
+        <div class="weekday-header">Sun</div>
+        
+        {% for week in cal %}
+            {% for day in week %}
+                {% if day == 0 %}
+                    <div class="day-box empty"></div>
+                {% else %}
+                    <!-- format day with leading zero -->
+                    {% set m_str = "%02d" % month %}
+                    {% set d_str = "%02d" % day %}
+                    {% set date_key = [year|string, m_str, d_str]|join('-') %}
+                    
+                    {% set is_future = date_key > today_str %}
+                    {% set is_today = date_key == today_str %}
+                    {% set has_data = date_key in attended_dates %}
+                    
+                    {% if is_future %}
+                        <div class="day-box future">
+                            <span class="day-number">{{ day }}</span>
+                        </div>
+                    {% else %}
+                        <a href="/attendance-session?class_id={{ selected_class.id }}&date_str={{ date_key }}" 
+                           class="day-box {% if is_today %}today{% endif %} {% if has_data %}has-data{% endif %}">
+                            <span class="day-number">{{ day }}</span>
+                            {% if is_today %}
+                                <span class="today-label">Today</span>
+                            {% endif %}
+                            {% if has_data %}
+                                <div class="indicator-dot"></div>
+                            {% endif %}
+                        </a>
+                    {% endif %}
+                {% endif %}
+            {% endfor %}
+        {% endfor %}
+    </div>
+    
+    <div class="legend">
+        <div class="legend-item">
+            <div class="legend-color" style="background-color: var(--status-green);"></div>
+            <span>Attendance Recorded</span>
+        </div>
+        <div class="legend-item">
+            <div class="legend-color" style="border: 2px solid var(--accent-gold); background-color: transparent;"></div>
+            <span>Today</span>
+        </div>
+        <div class="legend-item">
+            <div class="legend-color" style="background-color: rgba(51, 65, 85, 0.2);"></div>
+            <span>Future</span>
+        </div>
+    </div>
+</div>
+{% else %}
+<div class="card" style="text-align: center; padding: 48px; color: var(--text-muted);">
+    You have no classes yet. Create one on the Manage Classes page to view the calendar.
+    <br><br>
+    <a href="/manage" class="btn btn-primary">Go to Manage Classes</a>
+</div>
+{% endif %}
+{% endblock %}

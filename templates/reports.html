@@ -1,0 +1,184 @@
+{% extends "base.html" %}
+
+{% block page_title %}Reports{% endblock %}
+
+{% block topbar_actions %}
+<form method="GET" action="/reports" id="classSelectForm" style="display:inline-block;">
+    <select name="class_id" class="form-select" onchange="document.getElementById('classSelectForm').submit();" style="min-width: 250px;">
+        <option value="">Select a class...</option>
+        {% for cls in classes %}
+        <option value="{{ cls.id }}" {% if selected_class and cls.id == selected_class.id %}selected{% endif %}>
+            {{ cls.name }} ({{ cls.batch }})
+        </option>
+        {% endfor %}
+    </select>
+</form>
+{% endblock %}
+
+{% block head %}
+<style>
+    .report-stats-grid {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 24px;
+        margin-bottom: 32px;
+    }
+    
+    .report-stat-card {
+        background-color: transparent;
+        border: 1px solid var(--border-light);
+        border-radius: 0;
+        padding: 24px;
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        align-items: center;
+        text-align: center;
+    }
+    
+    .report-stat-val { font-family: var(--font-mono); font-size: 2.5rem; font-weight: 500; color: var(--text-main); margin-bottom: 8px; }
+    .report-stat-label { font-size: 0.8rem; font-weight: 500; font-family: var(--font-sans); color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.5px; }
+    
+    .download-banner {
+        background-color: transparent;
+        border: 1px solid var(--accent-blue);
+        border-left: 4px solid var(--accent-blue);
+        border-radius: 0;
+        padding: 32px;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-bottom: 32px;
+        box-shadow: inset 0 0 20px rgba(59, 130, 246, 0.05);
+    }
+    
+    .download-banner h3 { color: var(--accent-blue); font-size: 1.1rem; margin-bottom: 8px; font-weight: 500; }
+    .download-banner p { color: var(--text-muted); font-size: 0.9rem; max-width: 600px; }
+    
+    .table-container {
+        background-color: var(--bg-card);
+        border-radius: 0;
+        border: 1px solid var(--border-light);
+        overflow: hidden;
+    }
+    
+    .row-progress-bg {
+        height: 4px;
+        background-color: rgba(255,255,255,0.05);
+        border-radius: 0;
+        width: 100px;
+        overflow: hidden;
+        display: inline-block;
+        vertical-align: middle;
+        margin-right: 12px;
+    }
+    
+    .row-progress-fill { height: 100%; }
+    
+    @media (max-width: 900px) {
+        .report-stats-grid { grid-template-columns: 1fr; }
+        .download-banner { flex-direction: column; align-items: flex-start; gap: 20px; }
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+{% if selected_class %}
+    
+    {% set total_sessions = session_summary|length %}
+    {% set total_pct = 0 %}
+    {% set best_pct = 0 %}
+    
+    {% for s in session_summary %}
+        {% set total_pct = total_pct + s.pct %}
+        {% if s.pct > best_pct %}{% set best_pct = s.pct %}{% endif %}
+    {% endfor %}
+    
+    {% set avg_pct = 0 %}
+    {% if total_sessions > 0 %}{% set avg_pct = (total_pct / total_sessions)|round|int %}{% endif %}
+    
+    <div class="report-stats-grid">
+        <div class="report-stat-card">
+            <div class="report-stat-val" style="color: var(--accent-blue);">{{ total_sessions }}</div>
+            <div class="report-stat-label">Total Sessions</div>
+        </div>
+        <div class="report-stat-card">
+            <div class="report-stat-val" style="color: var(--accent-gold);">{{ avg_pct }}%</div>
+            <div class="report-stat-label">Average Attendance</div>
+        </div>
+        <div class="report-stat-card">
+            <div class="report-stat-val" style="color: var(--status-green);">{{ best_pct }}%</div>
+            <div class="report-stat-label">Highest Turnout</div>
+        </div>
+    </div>
+    
+    <div class="download-banner">
+        <div>
+            <h3>Download Full Master Roster</h3>
+            <p>Get a comprehensive master CSV containing all students mapped against every recorded session date. Perfect for final grading and university records.</p>
+        </div>
+        <a href="/download-all-csv/{{ selected_class.id }}" class="btn btn-primary" style="padding: 12px 24px; font-size: 1.05rem;">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="margin-right: 8px;"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="7 10 12 15 17 10"></polyline><line x1="12" y1="15" x2="12" y2="3"></line></svg>
+            Export Master CSV
+        </a>
+    </div>
+    
+    <h3 style="margin-bottom: 16px; font-size: 1.1rem;">Session History</h3>
+    {% if session_summary %}
+    <div class="table-container">
+        <table>
+            <thead style="background-color: rgba(0,0,0,0.2);">
+                <tr>
+                    <th style="width: 150px;">Date</th>
+                    <th>Attendance Rate</th>
+                    <th>Present</th>
+                    <th>Absent</th>
+                    <th style="text-align: right;">Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for s in session_summary %}
+                <tr>
+                    <td class="mono font-semibold">{{ s.date }}</td>
+                    <td>
+                        <div style="display: flex; align-items: center;">
+                            {% set color = 'var(--status-green)' %}
+                            {% if s.pct < 50 %}{% set color = 'var(--status-red)' %}
+                            {% elif s.pct < 80 %}{% set color = 'var(--accent-gold)' %}{% endif %}
+                            
+                            <div class="row-progress-bg"><div class="row-progress-fill" style="width: {{ s.pct }}%; background-color: {{ color }};"></div></div>
+                            <span class="mono" style="color: {{ color }}; font-weight: 600;">{{ s.pct }}%</span>
+                            <span class="mono" style="margin-left: 8px; font-size: 0.8rem; color: var(--text-muted);">({{ s.present }}/{{ s.total }})</span>
+                        </div>
+                    </td>
+                    <td><span class="badge badge-green mono">{{ s.present }}</span></td>
+                    <td><span class="badge badge-red mono">{{ s.absent }}</span></td>
+                    <td style="text-align: right;">
+                        <div style="display: flex; gap: 8px; justify-content: flex-end;">
+                            <a href="/attendance-session?class_id={{ selected_class.id }}&date_str={{ s.date }}" class="btn btn-ghost btn-sm">View</a>
+                            <a href="/download-csv/{{ selected_class.id }}?date_str={{ s.date }}" class="btn btn-gold btn-sm">CSV</a>
+                        </div>
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    {% else %}
+    <div class="card" style="text-align: center; padding: 48px; color: var(--text-muted);">
+        No history available for this class yet.
+    </div>
+    {% endif %}
+    
+{% else %}
+    <div style="display: flex; align-items: center; justify-content: center; height: 60vh; color: var(--text-muted);">
+        <div style="text-align: center;">
+            <div style="margin-bottom: 24px; color: var(--border-focus);">
+                <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"></polyline></svg>
+            </div>
+            <h3>Select a class using the dropdown above to view reports</h3>
+        </div>
+    </div>
+{% endif %}
+
+{% endblock %}
