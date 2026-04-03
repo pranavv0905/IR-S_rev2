@@ -149,7 +149,8 @@ def dashboard(request: Request, class_id: int = None, prof: Professor = Depends(
                 {"roll": s.roll_number, "name": s.name, "status": status, "method": method, "alert": alert})
     
     # Renders the ATTENDANCE specific template
-    student_url = f"http://{request.host.split(':')[0]}:8002" if request.host else "http://localhost:8002"
+    host = request.url.hostname or "localhost"
+    student_url = f"http://{host}:8002"
     return templates.TemplateResponse(request, name="attendance.html", context={
         "prof": prof, "classes": classes,
         "selected_class": selected_class, "attendance": attendance_data,
