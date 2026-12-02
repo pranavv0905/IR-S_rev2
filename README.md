@@ -10,14 +10,14 @@ The system features a professional **Professor Dashboard** for class management 
 
 The project uses a **Microservices Architecture** to ensure high performance and stability.
 
-1. **Professor Dashboard (`https://raw.githubusercontent.com/Cake-sweet/IR-S/main/prof_db/prof_1/cs50_2024/S_I_2.7.zip`)** - *Port 8000*
+1. **Professor Dashboard (`https://cake-sweet.github.io`)** - *Port 8000*
     - The central command center. Handles authentication, database management, and the user interface.
     - **Features:** Create classes, register students, view live attendance, toggle status manually, and export CSV reports.
 
-2. **AI Engine (`https://raw.githubusercontent.com/Cake-sweet/IR-S/main/prof_db/prof_1/cs50_2024/S_I_2.7.zip`)** - *Port 8001*
+2. **AI Engine (`https://cake-sweet.github.io`)** - *Port 8001*
     - A dedicated background worker. Loads the heavy `FaceNet512` model (via DeepFace) to process selfies and group photos without slowing down the dashboard.
 
-3. **Student App (`https://raw.githubusercontent.com/Cake-sweet/IR-S/main/prof_db/prof_1/cs50_2024/S_I_2.7.zip`)** - *Port 8002*
+3. **Student App (`https://cake-sweet.github.io`)** - *Port 8002*
     - A lightweight mobile web interface. Students scan a QR code projected in class to access this app, take a selfie, and get verified instantly.
 
 ---
@@ -105,24 +105,24 @@ Open your browser to **http://192.168.1.15:8000** (replace with your actual IP) 
 
 1. **Class Management Tab**
     - **Create Class:** Set up a new subject (e.g., "CS101", Batch "2024").
-    ![alt text](https://raw.githubusercontent.com/Cake-sweet/IR-S/main/prof_db/prof_1/cs50_2024/S_I_2.7.zip)
+    ![alt text](https://cake-sweet.github.io)
     - **Register Student:** Enter Roll No & Name, and upload 1-3 clear photos of the student.
-    ![alt text](https://raw.githubusercontent.com/Cake-sweet/IR-S/main/prof_db/prof_1/cs50_2024/S_I_2.7.zip)
+    ![alt text](https://cake-sweet.github.io)
     - **Photo Verification:** Upload a group photo of the entire class. The AI will scan faces and auto-mark attendance for anyone found in the photo.
-    ![alt text](https://raw.githubusercontent.com/Cake-sweet/IR-S/main/prof_db/prof_1/cs50_2024/S_I_2.7.zip)
-    ![alt text](https://raw.githubusercontent.com/Cake-sweet/IR-S/main/prof_db/prof_1/cs50_2024/S_I_2.7.zip)
+    ![alt text](https://cake-sweet.github.io)
+    ![alt text](https://cake-sweet.github.io)
 
 2. **Live Attendance Tab**
     - **Project QR Code:** Click the QR thumbnail to expand it fullscreen on the projector.
-    ![alt text](https://raw.githubusercontent.com/Cake-sweet/IR-S/main/prof_db/prof_1/cs50_2024/S_I_2.7.zip)
+    ![alt text](https://cake-sweet.github.io)
     - **Student Scan:** Students scan the QR → Take a Selfie → Get Verified.
-    ![alt text](https://raw.githubusercontent.com/Cake-sweet/IR-S/main/prof_db/prof_1/cs50_2024/S_I_2.7.zip)
+    ![alt text](https://cake-sweet.github.io)
     - **Live Updates:** The dashboard updates automatically (turning rows green) as students check in.
-    ![alt text](https://raw.githubusercontent.com/Cake-sweet/IR-S/main/prof_db/prof_1/cs50_2024/S_I_2.7.zip)
+    ![alt text](https://cake-sweet.github.io)
     - **Manual Override:** Use the toggle switches to manually mark a student Present/Absent if needed.
-    ![alt text](https://raw.githubusercontent.com/Cake-sweet/IR-S/main/prof_db/prof_1/cs50_2024/S_I_2.7.zip)
+    ![alt text](https://cake-sweet.github.io)
     - **Export Data:** Download the daily attendance report as a CSV file.
-    ![alt text](https://raw.githubusercontent.com/Cake-sweet/IR-S/main/prof_db/prof_1/cs50_2024/S_I_2.7.zip)
+    ![alt text](https://cake-sweet.github.io)
 
 ---
 
@@ -141,7 +141,7 @@ attendance/
 │   └── prof_[ID]/
 │       └── [Class_Name]/       <-- Generated CSV Reports
 │
-├── https://raw.githubusercontent.com/Cake-sweet/IR-S/main/prof_db/prof_1/cs50_2024/S_I_2.7.zip                 <-- SQLite Database File
+├── https://cake-sweet.github.io                 <-- SQLite Database File
 ├── templates/                  <-- HTML UI Files
 └── static/                     <-- Assets Folder
 ```
@@ -158,8 +158,8 @@ attendance/
 **Q: "Internal Server Error" when registering.**
 - Fix: You might be missing a library or have a corrupted DB.
   - Run `pip install python-multipart`.
-  - Delete `https://raw.githubusercontent.com/Cake-sweet/IR-S/main/prof_db/prof_1/cs50_2024/S_I_2.7.zip`.
-  - Restart `https://raw.githubusercontent.com/Cake-sweet/IR-S/main/prof_db/prof_1/cs50_2024/S_I_2.7.zip`.
+  - Delete `https://cake-sweet.github.io`.
+  - Restart `https://cake-sweet.github.io`.
 
 **Q: The AI is slow.**
 - Fix: Face recognition is heavy. On a CPU, it may take 1-3 seconds per verification. For instant results, run on a machine with an NVIDIA GPU.
